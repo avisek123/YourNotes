@@ -16,6 +16,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useRealm, useQuery } from '@realm/react';
 import { Note } from '../models/Note';
 import Realm from 'realm';
+import firestore from '@react-native-firebase/firestore';
 import { Star } from 'lucide-react-native';
 
 const AddEditNoteScreen = () => {
@@ -44,15 +45,53 @@ const AddEditNoteScreen = () => {
     }
   }, [isEditing, id, notes]);
 
-  const handleSave = () => {
+  //   if (!topic.trim() || !title.trim() || !details.trim()) {
+  //     Alert.alert('Missing Information', 'Please fill in all fields');
+  //     return;
+  //   }
+
+  //   try {
+  //     if (isEditing && id) {
+  //       // Update existing note
+  //       const note = notes.find(n => n._id.toHexString() === id);
+  //       if (note) {
+  //         realm.write(() => {
+  //           note.topic = topic.trim();
+  //           note.title = title.trim();
+  //           note.details = details.trim();
+  //           note.starred = starred;
+  //           note.updatedAt = new Date();
+  //         });
+  //       }
+  //     } else {
+  //       // Create new note
+  //       realm.write(() => {
+  //         realm.create('Note', {
+  //           _id: new Realm.BSON.ObjectId(),
+  //           topic: topic.trim(),
+  //           title: title.trim(),
+  //           details: details.trim(),
+  //           starred: starred,
+  //           createdAt: new Date(),
+  //         });
+  //       });
+  //     }
+  //     navigation.goBack();
+  //   } catch {
+  //     Alert.alert('Error', 'Failed to save note');
+  //   }
+  // };
+  const handleSave = async () => {
     if (!topic.trim() || !title.trim() || !details.trim()) {
       Alert.alert('Missing Information', 'Please fill in all fields');
       return;
     }
 
     try {
+      let noteId = id; // reuse existing id if editing
+
+      // ---------- Realm Part ----------
       if (isEditing && id) {
-        // Update existing note
         const note = notes.find(n => n._id.toHexString() === id);
         if (note) {
           realm.write(() => {
@@ -64,10 +103,12 @@ const AddEditNoteScreen = () => {
           });
         }
       } else {
-        // Create new note
+        const newNoteId = new Realm.BSON.ObjectId();
+        noteId = newNoteId.toHexString();
+
         realm.write(() => {
           realm.create('Note', {
-            _id: new Realm.BSON.ObjectId(),
+            _id: newNoteId,
             topic: topic.trim(),
             title: title.trim(),
             details: details.trim(),
@@ -76,8 +117,27 @@ const AddEditNoteScreen = () => {
           });
         });
       }
+
+      // ---------- Firebase Part ----------
+      const noteData = {
+        id: noteId,
+        topic: topic.trim(),
+        title: title.trim(),
+        details: details.trim(),
+        starred,
+        updatedAt: new Date().toISOString(),
+        // only include createdAt if it's a new note
+        ...(isEditing ? {} : { createdAt: new Date().toISOString() }),
+      };
+
+      await firestore()
+        .collection('notes')
+        .doc(noteId)
+        .set(noteData, { merge: true });
+
       navigation.goBack();
-    } catch {
+    } catch (error) {
+      console.error('Save Error:', error);
       Alert.alert('Error', 'Failed to save note');
     }
   };

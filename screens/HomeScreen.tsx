@@ -33,7 +33,7 @@ export default function HomeScreen() {
       <View style={styles.headerContent}>
         <View style={styles.headerTop}>
           <View>
-            <Text style={styles.greeting}>Good {getTimeOfDay()}</Text>
+            <Text style={styles.greeting}>Good {getTimeOfDay()} Avisek</Text>
             <Text style={styles.appTitle}>YourNotes</Text>
           </View>
           <TouchableOpacity
@@ -94,7 +94,7 @@ export default function HomeScreen() {
               <View style={styles.affIconContainer}>
                 <Text style={styles.affIcon}>🙏</Text>
               </View>
-              <Text style={styles.affTitle}>The Power of Forgiveness</Text>
+              <Text style={styles.affTitle}>The Power of Gratitude</Text>
             </View>
             {showPrayer ? (
               <ChevronUp size={20} color="#667eea" />

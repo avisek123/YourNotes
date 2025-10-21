@@ -8,8 +8,6 @@ import {
   StatusBar,
   ScrollView,
   Alert,
-  Share,
-  Dimensions,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useRealm, useQuery } from '@realm/react';
@@ -17,13 +15,12 @@ import { Note } from '../models/Note';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { ArrowLeft, Star, Edit, Trash2 } from 'lucide-react-native';
+import firestore from '@react-native-firebase/firestore';
 
 type NoteDetailScreenNavigationProp = StackNavigationProp<
   RootStackParamList,
   'Detail'
 >;
-
-const { width } = Dimensions.get('window');
 
 const NoteDetailScreen = () => {
   const navigation = useNavigation<NoteDetailScreenNavigationProp>();
@@ -75,13 +72,22 @@ const NoteDetailScreen = () => {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {
+          onPress: async () => {
             try {
-              realm.write(() => {
-                realm.delete(note);
-              });
+              // ---------- Realm Delete ----------
+              const note = notes.find(n => n._id.toHexString() === id);
+              if (note) {
+                realm.write(() => {
+                  realm.delete(note);
+                });
+              }
+
+              // ---------- Firebase Delete ----------
+              await firestore().collection('notes').doc(id).delete();
+
               navigation.goBack();
-            } catch {
+            } catch (error) {
+              console.error('Delete Error:', error);
               Alert.alert('Error', 'Failed to delete note');
             }
           },
@@ -164,18 +170,13 @@ const NoteDetailScreen = () => {
       {/* Metadata */}
       <View style={styles.metadataContainer}>
         <View style={styles.metadataItem}>
-          <Text style={styles.metadataLabel}>Created</Text>
-          <Text style={styles.metadataValue}>{formatDate(note.createdAt)}</Text>
+          <Text style={styles.metadataLabel}>
+            {note.updatedAt ? 'Modified' : 'Created'}
+          </Text>
+          <Text style={styles.metadataValue}>
+            {formatDate(note.updatedAt ? note.updatedAt : note.createdAt)}
+          </Text>
         </View>
-
-        {note.updatedAt && (
-          <View style={styles.metadataItem}>
-            <Text style={styles.metadataLabel}>Updated</Text>
-            <Text style={styles.metadataValue}>
-              {formatDate(note.updatedAt)}
-            </Text>
-          </View>
-        )}
       </View>
 
       {/* Divider */}

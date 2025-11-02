@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   StatusBar,
+  RefreshControl,
 } from 'react-native';
 import { useQuery } from '@realm/react';
 import { Note } from '../models/Note';
@@ -15,6 +16,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { Plus, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { useFirebaseSync } from '../hooks/useFirebaseSync';
 
 type HomeScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Home'>;
 
@@ -22,6 +24,7 @@ export default function HomeScreen() {
   const notes = useQuery(Note);
   const navigation = useNavigation<HomeScreenNavigationProp>();
   const [showPrayer, setShowPrayer] = useState(false);
+  const { syncNotesFromFirebase, isSyncing } = useFirebaseSync();
 
   const togglePrayer = () => {
     setShowPrayer(!showPrayer);
@@ -36,12 +39,20 @@ export default function HomeScreen() {
             <Text style={styles.greeting}>Good {getTimeOfDay()} Avisek</Text>
             <Text style={styles.appTitle}>YourNotes</Text>
           </View>
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={() => navigation.navigate('AddEdit')}
-          >
-            <Plus size={24} color="white" />
-          </TouchableOpacity>
+          <View style={styles.headerButtons}>
+            <TouchableOpacity
+              style={styles.naamJaapHeaderButton}
+              onPress={() => navigation.navigate('NaamJaapList')}
+            >
+              <Text style={styles.naamJaapHeaderIcon}>🙏</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.addButton}
+              onPress={() => navigation.navigate('AddEdit')}
+            >
+              <Plus size={24} color="white" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.statsContainer}>
@@ -106,16 +117,17 @@ export default function HomeScreen() {
           {showPrayer && (
             <View style={styles.affContent}>
               <View style={styles.affLineContainer}>
-                <Text style={styles.affLine}>Please Forgive Me</Text>
+                <Text style={styles.affLine}>I am sorry</Text>
               </View>
               <View style={styles.affLineContainer}>
-                <Text style={styles.affLine}>I am Sorry</Text>
+                <Text style={styles.affLine}>Please forgive me</Text>
+              </View>
+
+              <View style={styles.affLineContainer}>
+                <Text style={styles.affLine}>Thank you</Text>
               </View>
               <View style={styles.affLineContainer}>
-                <Text style={styles.affLine}>Thank You</Text>
-              </View>
-              <View style={styles.affLineContainer}>
-                <Text style={styles.affLine}>I Love You</Text>
+                <Text style={styles.affLine}>I love you</Text>
               </View>
             </View>
           )}
@@ -137,6 +149,14 @@ export default function HomeScreen() {
             )}
             contentContainerStyle={styles.listContainer}
             showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={isSyncing}
+                onRefresh={syncNotesFromFirebase}
+                tintColor="#667eea"
+                colors={['#667eea']}
+              />
+            }
           />
         )}
       </View>
@@ -173,6 +193,24 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: 'white',
     marginTop: 4,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  naamJaapHeaderButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    marginRight: 12,
+  },
+  naamJaapHeaderIcon: {
+    fontSize: 24,
   },
   addButton: {
     width: 48,
